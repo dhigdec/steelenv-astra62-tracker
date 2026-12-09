@@ -91,8 +91,10 @@ async function load() {
   let d = null;
   // newest data commit (1 API call), then that exact file version: a per-commit URL is never served stale by a CDN
   try {
-    const c = await fetch(SHA_API, {headers: {'Accept': 'application/vnd.github.sha'}, cache: 'no-store'});
-    if (c.ok) {
+    const h = {'Accept': 'application/vnd.github.sha'}; if (window._etag) h['If-None-Match'] = window._etag;   // 304s do not count against GitHub's 60/h limit
+    const c = await fetch(SHA_API, {headers: h, cache: 'no-store'});
+    if (c.status === 304 && lastData) d = lastData;
+    else if (c.ok) { window._etag = c.headers.get('ETag');
       const sha = (await c.text()).trim();
       if (sha && sha === lastSha && lastData) d = lastData;
       else if (/^[0-9a-f]{40}$/.test(sha)) {
@@ -107,7 +109,7 @@ async function load() {
   if (d) { lastData = d; render(d); try { localStorage.setItem('astra62', JSON.stringify(d)); } catch (e) {} }
 }
 try { const c = localStorage.getItem('astra62'); if (c) { lastData = JSON.parse(c); render(lastData); } } catch (e) {}
-load(); setInterval(load, 60000);
+load(); setInterval(load, 90000);
 </script>
 </body>
 </html>
