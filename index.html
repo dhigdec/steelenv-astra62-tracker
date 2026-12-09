@@ -82,6 +82,7 @@ function render(d) {
       <div class="tries">${r.tries.map(tryCell).join('') || '<div class="row">starting…</div>'}</div>
     </section>`).join('')}
     ${(d.hidden || []).length ? `<p class="foot">Hidden because every try passed (${d.hidden.length}): ${d.hidden.map(esc).join(', ')}</p>` : ''}
+    ${(d.hidden_none || []).length ? `<p class="foot">Hidden because no model has solved them yet (GPT-6.2 0 of its tries, no earlier model pass) (${d.hidden_none.length}): ${d.hidden_none.map(esc).join(', ')}</p>` : ''}
     <p class="foot"><span class="dot"></span>${d.final ? 'Final' : 'Live'} · data updated ${esc(d.updated)} (${ago(d.updated)}) · updates every minute ·
       solved = the task's own grader scores 1.0 · earlier results for reference: Neon 5 tries, other models 3 tries.</p>`;
 }
