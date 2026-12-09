@@ -81,17 +81,32 @@ function render(d) {
       <div class="refs"><span class="chip">Gemini 4 Neon (high) <b>${esc(r.neon)}</b></span>${refs(r)}</div>
       <div class="tries">${r.tries.map(tryCell).join('') || '<div class="row">starting…</div>'}</div>
     </section>`).join('')}
-    <p class="foot"><span class="dot"></span>${d.final ? 'Final' : 'Live'} · data updated ${esc(d.updated)} (${ago(d.updated)}) · refreshes every minute ·
+    <p class="foot"><span class="dot"></span>${d.final ? 'Final' : 'Live'} · data updated ${esc(d.updated)} (${ago(d.updated)}) · checks for new data every 90 s (data every 2 min) ·
       solved = the task's own grader scores 1.0 · earlier results for reference: Neon 5 tries, other models 3 tries.</p>`;
 }
+const SHA_API = 'https://api.github.com/repos/dhigdec/steelenv-astra62-tracker/commits/data';
+let lastSha = null, lastData = null;
 async function load() {
   let d = null;
-  try { const r = await fetch(RAW + '?t=' + Date.now(), {cache: 'no-store'}); if (r.ok) d = await r.json(); } catch (e) {}
+  // newest data commit (1 API call), then that exact file version: a per-commit URL is never served stale by a CDN
+  try {
+    const c = await fetch(SHA_API, {headers: {'Accept': 'application/vnd.github.sha'}, cache: 'no-store'});
+    if (c.ok) {
+      const sha = (await c.text()).trim();
+      if (sha && sha === lastSha && lastData) d = lastData;
+      else if (/^[0-9a-f]{40}$/.test(sha)) {
+        const r = await fetch(`https://raw.githubusercontent.com/dhigdec/steelenv-astra62-tracker/${sha}/status.json`, {cache: 'no-store'});
+        if (r.ok) { d = await r.json(); lastSha = sha; }
+      }
+    }
+  } catch (e) {}
   if (!d) { try { const r = await fetch(API, {headers: {'Accept': 'application/vnd.github.raw+json'}, cache: 'no-store'}); if (r.ok) d = await r.json(); } catch (e) {} }
-  if (d) { render(d); try { localStorage.setItem('astra62', JSON.stringify(d)); } catch (e) {} }
+  if (!d) { try { const r = await fetch(RAW + '?t=' + Date.now(), {cache: 'no-store'}); if (r.ok) d = await r.json(); } catch (e) {} }
+  if (d && lastData && String(d.updated) < String(lastData.updated)) d = lastData;   // never show older data than already shown
+  if (d) { lastData = d; render(d); try { localStorage.setItem('astra62', JSON.stringify(d)); } catch (e) {} }
 }
-try { const c = localStorage.getItem('astra62'); if (c) render(JSON.parse(c)); } catch (e) {}
-load(); setInterval(load, 60000);
+try { const c = localStorage.getItem('astra62'); if (c) { lastData = JSON.parse(c); render(lastData); } } catch (e) {}
+load(); setInterval(load, 90000);
 </script>
 </body>
 </html>
