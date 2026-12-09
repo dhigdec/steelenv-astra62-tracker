@@ -81,7 +81,7 @@ function render(d) {
       <div class="refs"><span class="chip">Gemini 4 Neon (high) <b>${esc(r.neon)}</b></span>${refs(r)}</div>
       <div class="tries">${r.tries.map(tryCell).join('') || '<div class="row">starting…</div>'}</div>
     </section>`).join('')}
-    <p class="foot"><span class="dot"></span>${d.final ? 'Final' : 'Live'} · data updated ${esc(d.updated)} (${ago(d.updated)}) · checks for new data every 90 s (data every 2 min) ·
+    <p class="foot"><span class="dot"></span>${d.final ? 'Final' : 'Live'} · data updated ${esc(d.updated)} (${ago(d.updated)}) · updates every minute ·
       solved = the task's own grader scores 1.0 · earlier results for reference: Neon 5 tries, other models 3 tries.</p>`;
 }
 const SHA_API = 'https://api.github.com/repos/dhigdec/steelenv-astra62-tracker/commits/data';
@@ -106,7 +106,7 @@ async function load() {
   if (d) { lastData = d; render(d); try { localStorage.setItem('astra62', JSON.stringify(d)); } catch (e) {} }
 }
 try { const c = localStorage.getItem('astra62'); if (c) { lastData = JSON.parse(c); render(lastData); } } catch (e) {}
-load(); setInterval(load, 90000);
+load(); setInterval(load, 60000);
 </script>
 </body>
 </html>
