@@ -40,7 +40,7 @@
 </style>
 </head>
 <body>
-<main id="app"><h1>GPT-6.2 Astra (max thinking) · pass@5</h1><p class="sub">Loading…</p></main>
+<main id="app"><h1>GPT-6.2 Astra (max thinking) · pass@5 (pass@8 on two tasks)</h1><p class="sub">Loading…</p></main>
 <script>
 const API = 'https://api.github.com/repos/dhigdec/steelenv-astra62-tracker/contents/status.json?ref=data';
 const RAW = 'https://raw.githubusercontent.com/dhigdec/steelenv-astra62-tracker/data/status.json';
@@ -65,7 +65,7 @@ function render(d) {
   const refs = r => Object.entries(r.others || {}).map(([m, v]) => `<span class="chip">${esc(m)} <b>${esc(v)}</b></span>`).join('');
   document.getElementById('app').className = d.final ? 'final' : '';
   document.getElementById('app').innerHTML = `
-    <h1>GPT-6.2 Astra (max thinking) · pass@5</h1>
+    <h1>GPT-6.2 Astra (max thinking) · pass@5 (pass@8 on two tasks)</h1>
     <p class="sub">${esc(d.setup.harness)} · ${esc(d.setup.limits)} · started ${esc(d.setup.started)}</p>
     <div class="stats">
       <div class="stat"><div class="v">${t.started}/${t.planned}</div><div class="k">tries started</div></div>
@@ -77,7 +77,7 @@ function render(d) {
     </div>
     ${d.tasks.map(r => `<section class="task">
       <div class="head"><span class="tid">${esc(r.task)}</span><span class="meta">${esc(r.type)} · ${esc(r.size)}</span>
-        <span class="score">GPT-6.2 Astra: ${r.solved}/5 solved${r.graded < 5 ? ` (${r.graded} graded)` : ''}</span></div>
+        <span class="score">GPT-6.2 Astra: ${r.solved}/${Math.max(5, r.tries.length)} solved${r.graded < Math.max(5, r.tries.length) ? ` (${r.graded} graded)` : ''}</span></div>
       <div class="refs"><span class="chip">Gemini 4 Neon (high) <b>${esc(r.neon)}</b></span>${refs(r)}</div>
       <div class="tries">${r.tries.map(tryCell).join('') || '<div class="row">starting…</div>'}</div>
     </section>`).join('')}
@@ -86,10 +86,11 @@ function render(d) {
 }
 async function load() {
   let d = null;
-  try { const r = await fetch(API, {headers: {'Accept': 'application/vnd.github.raw+json'}, cache: 'no-store'}); if (r.ok) d = await r.json(); } catch (e) {}
-  if (!d) { try { const r = await fetch(RAW + '?t=' + Date.now(), {cache: 'no-store'}); if (r.ok) d = await r.json(); } catch (e) {} }
-  if (d) render(d);
+  try { const r = await fetch(RAW + '?t=' + Date.now(), {cache: 'no-store'}); if (r.ok) d = await r.json(); } catch (e) {}
+  if (!d) { try { const r = await fetch(API, {headers: {'Accept': 'application/vnd.github.raw+json'}, cache: 'no-store'}); if (r.ok) d = await r.json(); } catch (e) {} }
+  if (d) { render(d); try { localStorage.setItem('astra62', JSON.stringify(d)); } catch (e) {} }
 }
+try { const c = localStorage.getItem('astra62'); if (c) render(JSON.parse(c)); } catch (e) {}
 load(); setInterval(load, 60000);
 </script>
 </body>
